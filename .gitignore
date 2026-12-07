@@ -1,6 +1,7 @@
 # Python 虚拟环境
 .venv/
 venv/
+.venv-gpu/
 env/
 
 # 数据集
@@ -21,3 +22,18 @@ __pycache__/
 *.pth
 *.pt
 *.onnx
+
+
+.venv/
+__pycache__/
+*.pyc
+dev-ignore/
+report.md
+eval_bundle/
+
+# Secrets
+.env
+
+# Local setup
+CLAUDE.md
+wandb/
