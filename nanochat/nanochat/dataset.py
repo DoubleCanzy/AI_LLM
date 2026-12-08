@@ -3,7 +3,6 @@ The base/pretraining dataset is a set of parquet files.
 This file contains utilities for:
 - iterating over the parquet files and yielding documents from it
 - download the files on demand if they are not on disk
-
 For details of how the dataset was prepared, see `repackage_data_reference.py`.
 """
 
@@ -134,8 +133,11 @@ def download_single_file(index):
 
 
 if __name__ == "__main__":
+    
+    #读取命令行参数
     parser = argparse.ArgumentParser(description="Download pretraining dataset shards")
     parser.add_argument("-n", "--num-files", type=int, default=-1, help="Number of train shards to download (default: -1), -1 = disable")
+    #--num-workers 控制最多同时下载几个文件
     parser.add_argument("-w", "--num-workers", type=int, default=4, help="Number of parallel download workers (default: 4)")
     args = parser.parse_args()
 
@@ -144,6 +146,7 @@ if __name__ == "__main__":
 
     # The way this works is that the user specifies the number of train shards to download via the -n flag.
     # In addition to that, the validation shard is *always* downloaded and is pinned to be the last shard.
+    #准备数据集和验证集
     num_train_shards = MAX_SHARD if args.num_files == -1 else min(args.num_files, MAX_SHARD)
     ids_to_download = list(range(num_train_shards))
     ids_to_download.append(MAX_SHARD) # always download the validation shard
@@ -152,6 +155,9 @@ if __name__ == "__main__":
     print(f"Downloading {len(ids_to_download)} shards using {args.num_workers} workers...")
     print(f"Target directory: {DATA_DIR}")
     print()
+
+
+    #python的进程处理（这是什么？）
     with Pool(processes=args.num_workers) as pool:
         results = pool.map(download_single_file, ids_to_download)
 

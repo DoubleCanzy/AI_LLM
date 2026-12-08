@@ -2,7 +2,7 @@
 
 # This script is configured to train your own GPT-2 grade LLM (pretraining + finetuning)
 # It is designed to run on a blank 8XH100 GPU node and takes approximately 1.5 hours to complete.
-
+# 先准备运行环境
 # 1) Example launch (simplest):
 # bash runs/speedrun.sh
 # 2) Example launch in a screen session (because the run takes ~1.5 hours):
@@ -39,6 +39,7 @@ if [ -z "$WANDB_RUN" ]; then
     WANDB_RUN=dummy
 fi
 
+#下载数据，同时训练分词器
 # -----------------------------------------------------------------------------
 # Tokenizer
 
@@ -58,6 +59,8 @@ python -m scripts.tok_train
 # evaluate the tokenizer (report compression ratio etc.)
 python -m scripts.tok_eval
 
+
+#预训练基础模型，并评估它的基本表现
 # -----------------------------------------------------------------------------
 # Base model (pretraining)
 echo "Waiting for dataset download to complete..."
@@ -68,12 +71,14 @@ torchrun --standalone --nproc_per_node=8 -m scripts.base_train -- --depth=24 --t
 # evaluate the model: CORE metric, BPB on train/val, and draw samples
 torchrun --standalone --nproc_per_node=8 -m scripts.base_eval -- --device-batch-size=16
 
+# 模型微调阶段
 # -----------------------------------------------------------------------------
 # SFT (teach the model conversation special tokens, tool use, multiple choice)
-
 # run SFT and eval the model
 torchrun --standalone --nproc_per_node=8 -m scripts.chat_sft -- --run=$WANDB_RUN
 torchrun --standalone --nproc_per_node=8 -m scripts.chat_eval -- -i sft
 
+# 模型正式使用阶段
+# 训练完成之后对话就运行这个
 # chat with the model over CLI! Leave out the -p to chat interactively
 # python -m scripts.chat_cli -p "Why is the sky blue?"
