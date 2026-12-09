@@ -21,6 +21,7 @@ from nanochat.common import get_base_dir
 # The URL on the internet where the data is hosted and downloaded from on demand
 BASE_URL = "https://huggingface.co/datasets/karpathy/climbmix-400b-shuffle/resolve/main"
 MAX_SHARD = 6542 # the last datashard is shard_06542.parquet
+#规整文件名
 index_to_filename = lambda index: f"shard_{index:05d}.parquet" # format of the filenames
 base_dir = get_base_dir()
 DATA_DIR = os.path.join(base_dir, "base_data_climbmix")
@@ -28,9 +29,9 @@ DATA_DIR = os.path.join(base_dir, "base_data_climbmix")
 # -----------------------------------------------------------------------------
 # These functions are useful utilities to other modules, can/should be imported
 
-def list_parquet_files(data_dir=None, warn_on_legacy=False):
+def list_parquet_files(datadir=None, warn_on_legacy=False):
     """ Looks into a data dir and returns full paths to all parquet files. """
-    data_dir = DATA_DIR if data_dir is None else data_dir
+    data_dir = DATA_DIR if datadir is None else data_dir
 
     # Legacy-supporting code due to the upgrade from FinewebEdu-100B to ClimbMix-400B
     # This code will eventually be deleted.
@@ -56,21 +57,25 @@ def list_parquet_files(data_dir=None, warn_on_legacy=False):
         # attempt a fallback to the legacy data directory
         data_dir = os.path.join(base_dir, "base_data")
 
+    #获取所有parquet文件名
     parquet_files = sorted([
         f for f in os.listdir(data_dir)
         if f.endswith('.parquet') and not f.endswith('.tmp')
     ])
+    # 连接地址和文件名
     parquet_paths = [os.path.join(data_dir, f) for f in parquet_files]
     return parquet_paths
 
-def parquets_iter_batched(split, start=0, step=1):
+def parquets_iter_batched(split, data_dir=None,start=0, step=1):
     """
     Iterate through the dataset, in batches of underlying row_groups for efficiency.
     - split can be "train" or "val". the last parquet file will be val.
     - start/step are useful for skipping rows in DDP. e.g. start=rank, step=world_size
     """
     assert split in ["train", "val"], "split must be 'train' or 'val'"
-    parquet_paths = list_parquet_files()
+    
+    parquet_paths = list_parquet_files(data_dir)
+    #取最后一个 or 取前面所有
     parquet_paths = parquet_paths[:-1] if split == "train" else parquet_paths[-1:]
     for filepath in parquet_paths:
         pf = pq.ParquetFile(filepath)
@@ -132,6 +137,10 @@ def download_single_file(index):
     return False
 
 
+
+
+
+
 if __name__ == "__main__":
     
     #读取命令行参数
@@ -157,7 +166,6 @@ if __name__ == "__main__":
     print()
 
 
-    #python的进程处理（这是什么？）
     with Pool(processes=args.num_workers) as pool:
         results = pool.map(download_single_file, ids_to_download)
 
